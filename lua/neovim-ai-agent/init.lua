@@ -1,48 +1,74 @@
+local Logger = require("neovim-ai-agent.logger.logger")
+local Level = require("neovim-ai-agent.logger.level")
+local get_id = require("neovim-ai-agent.id")
+local RequestContext = require("neovim-ai-agent.request-context")
+local implement_fn = require("neovim-ai-agent.ops.implement-fn")
+
 local M = {}
 
--- Working Scopes Configuration
-M.config = {
-    restricted_paths = { "src/", "lua/" }, -- Areas the agent is allowed to touch
-}
+--- @class neovim-ai-agent.State
+--- @field model string
+--- @field md_files string[]
+--- @field restricted_paths string[]
+--- @field __active_requests table<number, any>
+local State = {}
+State.__index = State
 
--- Virtual Text Namespace
-local ns_id = vim.api.nvim_create_namespace("neovim_ai_agent")
-
---- Display status using Virtual Text
-function M.show_status(line, text)
-    vim.api.nvim_buf_set_extmark(0, ns_id, line, 0, {
-        virt_text = { { "󱚧 " .. text, "Comment" } },
-        virt_text_pos = "eol",
-    })
+function State.new()
+    local props = {
+        model = "opencode/claude-sonnet-4-5",
+        md_files = { "AGENTS.md", "PROGRESS.md", "README.md" },
+        restricted_paths = { "src/", "lua/", "/Users/KhulnaSoft/projects/init.lua/" },
+        __active_requests = {},
+    }
+    return setmetatable(props, State)
 end
 
---- The "Implement" Function
--- This is where the magic happens: streamlining requests to restricted areas.
+local _agent_state = State.new()
+
+--- Execute the Smart Implement action
 function M.implement()
-    local current_file = vim.fn.expand("%:p")
+    local xid = get_id()
+    local context = RequestContext.from_current_buffer(_agent_state, xid)
+    local logger = context.logger:set_area("main.implement")
+
+    logger:info("Triggered implement")
+
+    -- Check restricted paths (Skip if in development of this agent itself for testing)
     local is_allowed = false
-    
-    for _, path in ipairs(M.config.restricted_paths) do
-        if current_file:find(path) then
+    for _, path in ipairs(_agent_state.restricted_paths) do
+        if context.full_path:find(path, 1, true) then
             is_allowed = true
             break
         end
     end
 
     if not is_allowed then
-        print("❌ Error: Current file is outside of restricted scopes.")
+        logger:error("Access denied: Outside of restricted scopes", "path", context.full_path)
+        print("❌ Error: Outside of restricted scopes.")
         return
     end
 
-    M.show_status(vim.fn.line(".") - 1, "Agent is thinking...")
-    -- Integration with LLM would go here
+    -- Run the semantic implementation logic
+    implement_fn(context)
 end
 
 function M.setup(opts)
-    M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+    opts = opts or {}
+    _agent_state.model = opts.model or _agent_state.model
+    _agent_state.restricted_paths = opts.restricted_paths or _agent_state.restricted_paths
     
-    vim.keymap.set("n", "<leader>ai", M.implement, { desc = "AI: Implement" })
-    print("🚀 Neovim AI Agent (Done Right) initialized!")
+    vim.keymap.set("n", "<leader>ai", M.implement, { desc = "AI: Smart Implement" })
+    
+    -- Setup Logger
+    Logger:configure({
+        level = Level.DEBUG,
+        type = "file",
+        path = vim.fn.stdpath("cache") .. "/neovim-ai-agent.log",
+        print_on_error = true,
+    })
+
+    print("🚀 Neovim AI Agent (Done Right) is live! <leader>ai to implement.")
 end
 
 return M

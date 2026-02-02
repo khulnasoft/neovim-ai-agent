@@ -1,15 +1,17 @@
-# Progress Log: Neovim AI Agent Done Right
+# Progress Log: Neovim AI Agent Done Right (Refactored to 247 Architecture)
 
 ## 🚀 Current Status: Running
-- [x] **Initial Scopes**: Restricted paths defined to prevent "agent sprawl".
-- [x] **Virtual Text**: EOL status indicators implemented using `nvim_buf_set_extmark`.
-- [x] **Implement Function**: Core command structure created (`<leader>ai`).
+- [x] **Working Scopes**: Restricted paths defined to prevent "agent sprawl".
+- [x] **Virtual Text**: "Pretty" EOL status indicators with spinners (RequestStatus).
+- [x] **Super Refactor**: Architecture ported from `247` (geo, marks, logger, request-context).
+- [x] **Intent Router**: Treesitter-based detection of function calls vs. general context.
+- [x] **Intelligence Layer**: Asynchronous request architecture with streaming simulation.
+- [x] **Smart Implement**: First context-aware action (`<leader>ai`) implemented.
 - [ ] **Tests**: Pending.
 
 ## 🛠️ In-Progress
-- **Super Refactor**: Moving core logic to specialized modules.
-- **Implement Logic**: Connecting the frontend trigger to actual LLM/Prompt logic.
-- **Aesthetics**: Polishing virtual text and UI components.
+- **Diff Reconciliation**: Implementing Virtual Diff / Preview buffer before code injection.
+- **LLM Integration**: Replacing simulation with real API calls (OpenCode/Claude).
 
 ## 📝 Notes
 - "People who don't have skill issues" need tools that respect their hierarchy.
